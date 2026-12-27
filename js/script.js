@@ -1,183 +1,145 @@
-import { projectsData } from './projectsData.js'
-import { initNeuralGlow } from './neural-glow.js'
-
-document.addEventListener('DOMContentLoaded', () => {
-  // 1. Initial Render
-  // initNeuralGlow('neural-canvas')
-  initHeroAnimation()
-  initFilters() // Handles initial render
-  initScrollObserver()
-  setCopyrightYear()
-})
-
-/* =========================================
-   Projects & Filtering
-   ========================================= */
-
-// Render Projects
-function renderProjects(data, container) {
-  container.innerHTML = ''
-
-  if (data.length === 0) {
-    container.innerHTML =
-      '<div style="grid-column: 1/-1; text-align: center; color: var(--text-secondary);">No projects found in this category.</div>'
-    return
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const data = JSON.parse(document.querySelector('#portfolio-data').textContent);
+  const projects = new Map(data.projects.map(p => [p.id, p]));
+  const featured = data.featured.map(id => projects.get(id));
+  const hero = document.querySelector('.hero');
+  const screen = document.querySelector('#preview-screen');
+  const thumbs = [...document.querySelectorAll('.thumb')];
+  const progress = document.querySelector('#progress');
+  const pause = document.querySelector('#pause');
+  let introTimer;
+  if (root.classList.contains('intro')) {
+    try { sessionStorage.setItem('lk-dev-intro','1'); } catch {}
+    introTimer = setTimeout(() => {
+      root.classList.add('intro-out');
+      setTimeout(() => root.classList.remove('intro','intro-out'), 600);
+    }, 850);
   }
+  window.addEventListener('pagehide', () => {clearTimeout(introTimer);root.classList.remove('intro','intro-out')});
+  const header = document.querySelector('.site-header');
+  const toggle = document.querySelector('.menu-toggle');
+  const setMenu = open => {
+    header.classList.toggle('open',open);
+    toggle.setAttribute('aria-expanded',String(open));
+    toggle.setAttribute('aria-label',open?'Закрыть меню':'Открыть меню');
+  };
+  toggle.addEventListener('click',()=>setMenu(!header.classList.contains('open')));
+  header.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+  matchMedia('(min-width:761px)').addEventListener('change',()=>setMenu(false));
+  const smooth = () => !reduced.matches && 'scrollBehavior' in root.style;
+  document.querySelector('.brand').addEventListener('click',e=>{e.preventDefault();window.scrollTo({top:0,behavior:smooth()?'smooth':'auto'});history.replaceState(null,'',location.pathname+location.search);});
+  const backTop = document.querySelector('.back-top');
+  backTop.addEventListener('click',()=>window.scrollTo({top:0,behavior:smooth()?'smooth':'auto'}));
+  document.querySelector('#year').textContent = new Date().getFullYear();
 
-  data.forEach((project, index) => {
-    // Use primary category for label or first in array
-    const categoryLabels = project.categories
-      ? project.categories.map((c) => capitalize(c)).join(' / ')
-      : getCategory(project.title)
-
-    const card = document.createElement('article')
-    card.className = 'project-card'
-    // Add staggering animation delay
-    card.style.animationDelay = `${index * 0.05}s`
-
-    // GitHub Icons SVG
-    const ghIcon = `<svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>`
-    const linkIcon = `<svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>`
-    const serverIcon = `<svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>`
-
-    // Build Links
-    let linksHtml = ''
-    if (project.link) {
-      linksHtml += `<a href="${project.link}" target="_blank" class="icon-link" aria-label="Live Demo">Live ${linkIcon}</a>`
+  let active=0, timer, progressAnimation, paused=reduced.matches, inView=true, generation=0;
+  const duration=6500;
+  function stopClock() {
+    clearTimeout(timer);
+    progressAnimation?.cancel();
+    progressAnimation=null;
+  }
+  function startClock() {
+    stopClock();
+    if(paused||!inView||document.hidden||document.querySelector('#detail').open) return;
+    if(progress.animate) progressAnimation=progress.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration,easing:'linear',fill:'forwards'});
+    timer=setTimeout(()=>show(active+1),duration);
+  }
+  function syncPause(){
+    pause.dataset.paused=String(paused);
+    pause.setAttribute('aria-label',paused?'Возобновить карусель':'Приостановить карусель');
+  }
+  async function show(index){
+    index=(index+featured.length)%featured.length;
+    const token=++generation;
+    stopClock();
+    active=index;
+    thumbs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+    const p=featured[index], old=screen.lastElementChild;
+    if(old.getAttribute('src')!==p.image){
+      const img=new Image();
+      img.src=p.image;img.alt='Интерфейс '+p.title;img.width=1920;img.height=1080;
+      try{await img.decode()}catch{}
+      if(token!==generation)return;
+      if(img.naturalWidth){
+        screen.replaceChildren(old);
+        screen.append(img);
+        if(!reduced.matches){img.classList.add('enter');img.addEventListener('animationend',()=>old.remove(),{once:true});}
+        else old.remove();
+      }
     }
+    const a=document.querySelector('#feature-link');
+    a.firstChild.textContent=p.title+' ';
+    a.href=p.links[0].url;a.dataset.detail=p.id;
+    document.querySelector('#feature-desc').textContent=p.desc;
+    document.querySelector('#feature-tag').textContent=p.tags.slice(0,2).join(' / ');
+    document.querySelector('#preview-domain').textContent=new URL(p.links[0].url).hostname;
+    document.querySelector('#hero-num').textContent=String(index+1).padStart(2,'0')+' / '+String(featured.length).padStart(2,'0');
+    startClock();
+  }
+  thumbs.forEach((b,i)=>b.addEventListener('click',()=>show(i)));
+  document.querySelector('#prev').addEventListener('click',()=>show(active-1));
+  document.querySelector('#next').addEventListener('click',()=>show(active+1));
+  pause.addEventListener('click',()=>{paused=!paused;syncPause();startClock()});
+  reduced.addEventListener('change',()=>{paused=reduced.matches;syncPause();startClock()});
+  let touchStart=null;
+  screen.addEventListener('touchstart',e=>{touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});
+  screen.addEventListener('touchend',e=>{if(!touchStart)return;const x=e.changedTouches[0].clientX-touchStart.x,y=e.changedTouches[0].clientY-touchStart.y;touchStart=null;if(Math.abs(x)>50&&Math.abs(x)>Math.abs(y)*1.25)show(active+(x<0?1:-1));},{passive:true});
+  if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;backTop.hidden=inView;startClock()},{threshold:0}).observe(hero);
+  else window.addEventListener('scroll',()=>{backTop.hidden=scrollY<hero.offsetHeight},{passive:true});
+  document.addEventListener('visibilitychange',startClock);
+  syncPause();startClock();
 
-    // Handle GitHub Links Logic
-    if (project.githubLink && project.githubLinkBack) {
-      // Both Exist: Split
-      linksHtml += `<a href="${project.githubLink}" target="_blank" class="icon-link" aria-label="GitHub Frontend">Front ${ghIcon}</a>`
-      linksHtml += `<a href="${project.githubLinkBack}" target="_blank" class="icon-link" aria-label="GitHub Backend">Back ${serverIcon}</a>`
-    } else if (project.githubLink) {
-      // Only Main Code
-      linksHtml += `<a href="${project.githubLink}" target="_blank" class="icon-link" aria-label="GitHub Code">Code ${ghIcon}</a>`
-    } else if (project.githubLinkBack) {
-      // Only Backend (Rare case)
-      linksHtml += `<a href="${project.githubLinkBack}" target="_blank" class="icon-link" aria-label="GitHub Backend">Back ${serverIcon}</a>`
+  const filters=[...document.querySelectorAll('[data-filter]')], cards=[...document.querySelectorAll('.project')];
+  function filter(key, animate=true){
+    filters.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===key)));
+    let count=0;
+    for(const card of cards){
+      const show=key==='all'||(key==='featured'?card.dataset.selected==='true':card.dataset.groups.split(' ').includes(key));
+      const wasHidden=card.hidden;
+      card.hidden=!show;card.classList.remove('filter-enter');
+      if(show) {count++;if(animate&&wasHidden&&!reduced.matches)card.classList.add('filter-enter');}
     }
-
-    card.innerHTML = `
-            <div class="project-image-container">
-                <img src="${project.imageSrc}" alt="${project.alt}" class="project-image" loading="lazy">
-            </div>
-            <div class="project-content">
-                <div class="project-type">${categoryLabels}</div>
-                <h3 class="project-title">${project.title}</h3>
-                <div class="project-desc-short">${project.alt}</div>
-        ${
-          project.features
-            ? `<div class="project-features">${project.features.map((f) => `<span class="feature-tag">${f}</span>`).join('')}</div>`
-            : ''
-        }
-        <div class="project-links">
-            ${linksHtml}
-        </div>
-      </div>
-  `
-    container.appendChild(card)
-  })
-}
-
-// Helpers
-function capitalize(str) {
-  return str.charAt(0).toUpperCase() + str.slice(1)
-}
-
-// Categorization Helper (Fallbacks)
-function getCategory(title) {
-  return 'Web App'
-}
-
-function initFilters() {
-  const buttons = document.querySelectorAll('.filter-btn')
-  const grid = document.getElementById('projects-grid')
-
-  // Initial render
-  renderProjects(projectsData, grid)
-
-  buttons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      // UI State
-      buttons.forEach((b) => b.classList.remove('active'))
-      btn.classList.add('active')
-
-      const filter = btn.getAttribute('data-filter')
-
-      // 1. Fade Out Grid
-      grid.style.opacity = '0'
-
-      // 2. Wait for transition, then update data & Fade In
-      setTimeout(() => {
-        let filteredData = []
-
-        if (filter === 'all') {
-          filteredData = projectsData
-        } else {
-          filteredData = projectsData.filter((p) => {
-            // Check if project.categories includes the filter
-            if (p.categories) {
-              return p.categories.includes(filter)
-            }
-            // Fallback to title check if categories missing (robustness)
-            return p.title.toLowerCase().includes(filter)
-          })
-        }
-
-        renderProjects(filteredData, grid)
-        grid.style.opacity = '1'
-      }, 300) // Must match CSS transition duration
-    })
-  })
-}
-
-/* =========================================
-   Hero & UI Interactions
-   ========================================= */
-function initHeroAnimation() {
-  // The CSS 'glitch' effect handles the loop.
-  // We can add a simple reveal for the subtitle.
-  const subtitle = document.querySelector('.hero-subtitle')
-  if (subtitle) {
-    setTimeout(() => {
-      subtitle.style.opacity = 1
-      subtitle.style.transform = 'translateY(0)'
-    }, 1000)
+    document.querySelector('#project-count').textContent=count+' '+(count%10===1&&count%100!==11?'проект':count%10>=2&&count%10<=4&&!(count%100>=12&&count%100<=14)?'проекта':'проектов');
   }
-}
-
-function setCopyrightYear() {
-  const yearEl = document.getElementById('year')
-  if (yearEl) {
-    yearEl.textContent = new Date().getFullYear()
+  filters.forEach(b=>b.addEventListener('click',()=>filter(b.dataset.filter)));
+  filter('featured',false);
+  if('IntersectionObserver' in window&&!reduced.matches){
+    const observer=new IntersectionObserver(entries=>{
+      for(const entry of entries) if(entry.isIntersecting){entry.target.classList.remove('pending');entry.target.classList.add('visible');observer.unobserve(entry.target);}
+    },{rootMargin:'0px 0px -10% 0px',threshold:0});
+    document.querySelectorAll('.reveal').forEach(el=>{
+      if(el.getBoundingClientRect().top>innerHeight*.9){el.classList.add('pending');observer.observe(el)}
+    });
   }
-}
 
-function initScrollObserver() {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible')
-        }
-      })
-    },
-    { threshold: 0.1 },
-  )
-
-  document
-    .querySelectorAll('.fade-in-on-scroll')
-    .forEach((el) => observer.observe(el))
-}
-
-function setVh() {
-  document.documentElement.style.setProperty(
-    '--vh',
-    `${window.innerHeight * 0.01}px`,
-  )
-}
-
-setVh()
-window.addEventListener('resize', setVh)
+  const dialog=document.querySelector('#detail');
+  let lastFocus=null;
+  function fillList(container,items,make){container.replaceChildren(...items.map(make))}
+  function detail(id,trigger){
+    const p=projects.get(Number(id));
+    if(!p||typeof dialog.showModal!=='function')return false;
+    lastFocus=trigger;
+    document.querySelector('#detail-img').src=p.image;
+    document.querySelector('#detail-img').alt='Интерфейс '+p.title;
+    document.querySelector('#detail-title').textContent=p.title;
+    document.querySelector('#detail-index').textContent='Проект';
+    document.querySelector('#detail-desc').textContent=p.desc;
+    fillList(document.querySelector('#detail-tags'),p.tags,t=>{const el=document.createElement('span');el.textContent=t;return el});
+    fillList(document.querySelector('#detail-features'),p.features,t=>{const el=document.createElement('li');el.textContent=t;return el});
+    fillList(document.querySelector('#detail-links'),p.links,l=>{const el=document.createElement('a');el.href=l.url;el.target='_blank';el.rel='noopener noreferrer';el.textContent=l.label+' ↗';return el});
+    dialog.showModal();root.classList.add('dialog-open');dialog.scrollTop=0;stopClock();
+    return true;
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a[data-detail]');
+    if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.button===0&&detail(a.dataset.detail,a))e.preventDefault();
+  });
+  document.querySelector('.detail-close').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+  dialog.addEventListener('close',()=>{root.classList.remove('dialog-open');lastFocus?.focus({preventScroll:true});startClock()});
+})();
