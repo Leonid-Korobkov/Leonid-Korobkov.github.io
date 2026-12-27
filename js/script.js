@@ -95,27 +95,39 @@
   syncPause();startClock();
 
   const filters=[...document.querySelectorAll('[data-filter]')], cards=[...document.querySelectorAll('.project')];
+  let motion;
+  const moves = new Map();
   function filter(key, animate=true){
+    if(animate&&filters.find(b=>b.dataset.filter===key)?.getAttribute('aria-pressed')==='true')return;
+    const before = new Map();
+    if(animate) for(const card of cards) if(!card.hidden)before.set(card,card.getBoundingClientRect());
+    for(const animation of moves.values())animation.cancel();
+    moves.clear();
     filters.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===key)));
     let count=0;
     for(const card of cards){
       const show=key==='all'||(key==='featured'?card.dataset.selected==='true':card.dataset.groups.split(' ').includes(key));
-      const wasHidden=card.hidden;
-      card.hidden=!show;card.classList.remove('filter-enter');
-      if(show) {count++;if(animate&&wasHidden&&!reduced.matches)card.classList.add('filter-enter');}
+      card.hidden=!show;
+      if(show)count++;
     }
     document.querySelector('#project-count').textContent=count+' '+(count%10===1&&count%100!==11?'проект':count%10>=2&&count%10<=4&&!(count%100>=12&&count%100<=14)?'проекта':'проектов');
+    if(!animate)return;
+    const visible=cards.filter(card=>!card.hidden).map(card=>({card,rect:card.getBoundingClientRect()}));
+    for(const {card,rect} of visible){
+      if(rect.top<innerHeight&&rect.bottom>0)motion?.settleCard(card);
+      if(reduced.matches||!card.animate)continue;
+      const prev=before.get(card);
+      if(rect.top>=innerHeight||rect.bottom<=0)continue;
+      const x=prev?prev.left-rect.left:0,y=prev?prev.top-rect.top:9;
+      if(prev&&Math.hypot(x,y)<1)continue;
+      const a=card.animate(prev?[{transform:'translate('+x+'px,'+y+'px)'},{transform:'none'}]:[{opacity:.72,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:prev?380:290,easing:'cubic-bezier(.22,.82,.22,1)'});
+      moves.set(card,a);
+      a.finished.catch(()=>{}).then(()=>{if(moves.get(card)===a)moves.delete(card)});
+    }
   }
   filters.forEach(b=>b.addEventListener('click',()=>filter(b.dataset.filter)));
   filter('featured',false);
-  if('IntersectionObserver' in window&&!reduced.matches){
-    const observer=new IntersectionObserver(entries=>{
-      for(const entry of entries) if(entry.isIntersecting){entry.target.classList.remove('pending');entry.target.classList.add('visible');observer.unobserve(entry.target);}
-    },{rootMargin:'0px 0px -10% 0px',threshold:0});
-    document.querySelectorAll('.reveal').forEach(el=>{
-      if(el.getBoundingClientRect().top>innerHeight*.9){el.classList.add('pending');observer.observe(el)}
-    });
-  }
+  motion=window.LKPortfolioMotion?.init();
 
   const dialog=document.querySelector('#detail');
   let lastFocus=null;
@@ -124,7 +136,8 @@
     const p=projects.get(Number(id));
     if(!p||typeof dialog.showModal!=='function')return false;
     lastFocus=trigger;
-    document.querySelector('#detail-img').src=p.image;
+    const detailImage=document.querySelector('#detail-img');
+    detailImage.width=p.width;detailImage.height=p.height;detailImage.src=p.image;
     document.querySelector('#detail-img').alt='Интерфейс '+p.title;
     document.querySelector('#detail-title').textContent=p.title;
     document.querySelector('#detail-index').textContent='Проект';
