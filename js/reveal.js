@@ -5,6 +5,13 @@
   const desktopText = matchMedia('(hover: hover) and (pointer: fine)');
   const desktopSafari = navigator.vendor === 'Apple Computer, Inc.' && /Safari\//.test(navigator.userAgent);
   const prepared = new WeakSet();
+  const captionTargets = '.card-top h3, .card-top .number, .project-text > p, .project-text > .tech, .project-text > .project-links';
+  // Only actual headings use the word mask; metadata and body text use one
+  // inexpensive layer for the entire block.
+  const isHeading = target => target.matches('h1,h2,h3');
+  const timing = target => isHeading(target)
+    ? {duration:800,distance:12}
+    : {duration:520,distance:4};
   const safariFades = new Map();
   const motions = new Map();
   let safariFrame = 0;
@@ -25,17 +32,17 @@
     safariFrame = 0;
     for (const [target, fade] of safariFades) {
       if (!target.isConnected || reduced.matches) { stopSafariFade(target); continue; }
-      const t = Math.max(0, Math.min(1, (now - fade.start) / 800));
+      const t = Math.max(0, Math.min(1, (now - fade.start) / fade.duration));
       if (t === 1) { stopSafariFade(target); continue; }
       const p = t * t * (3 - 2 * t);
       target.style.opacity = String(p);
-      target.style.transform = 'translateY(' + (12 * (1 - p)).toFixed(3) + 'px)';
+      target.style.transform = 'translateY(' + (fade.distance * (1 - p)).toFixed(3) + 'px)';
     }
     if (safariFades.size) safariFrame = requestAnimationFrame(drawSafariFades);
   }
 
   function prepareTextRise(target) {
-    if (desktopText.matches || prepared.has(target)) return;
+    if (!isHeading(target) || desktopText.matches || prepared.has(target)) return;
     prepared.add(target);
     for (const heading of [target, ...target.querySelectorAll('h1,h2,h3')]) {
       if (heading.matches('h1,h2,h3') && !heading.querySelector('[aria-live], a, button')) {
@@ -86,19 +93,21 @@
 
   function revealTitle(target, delay = 0) {
     if (reduced.matches) { stopMotion(target); return; }
-    if (desktopText.matches) {
-      if (desktopSafari) {
+    const heading = isHeading(target);
+    const {duration,distance} = timing(target);
+    if (desktopText.matches || !heading) {
+      if (desktopText.matches && desktopSafari) {
         stopSafariFade(target);
-        safariFades.set(target, {start: performance.now() + delay, opacity: target.style.opacity, transform: target.style.transform});
+        safariFades.set(target, {start: performance.now() + delay, opacity: target.style.opacity, transform: target.style.transform,duration,distance});
         target.style.opacity = '0';
-        target.style.transform = 'translateY(12px)';
+        target.style.transform = 'translateY('+distance+'px)';
         target.removeAttribute('data-text-pending');
         if (!safariFrame) safariFrame = requestAnimationFrame(drawSafariFades);
         return;
       }
       motions.get(target)?.cancel();
-      const effect = target.animate([{opacity: 0, transform:'translateY(12px)'}, {opacity:1,transform:'translateY(0px)'}],
-        {duration:800,delay,easing:'cubic-bezier(.22,0,.22,1)',fill:'backwards'});
+      const effect = target.animate([{opacity: 0, transform:'translateY('+distance+'px)'}, {opacity:1,transform:'translateY(0px)'}],
+        {duration,delay,easing:heading?'cubic-bezier(.22,0,.22,1)':'cubic-bezier(.2,.65,.3,1)',fill:'backwards'});
       track(target,effect);
       target.removeAttribute('data-text-pending');
       return;
@@ -158,18 +167,45 @@
         const visual = entry.target;
         photoObserver.unobserve(visual);
         pendingImages.delete(visual);
-        if (visual.hasAttribute('data-wipe-pending')) void revealCover(visual, Math.min(order++, 2) * 74);
+        if (visual.hasAttribute('data-wipe-pending')) void revealCover(visual, Math.min(order++, 2) * 110);
       }
     }, {rootMargin:'0px 0px -4% 0px',threshold:.12});
 
     const createTextObserver = () => new IntersectionObserver((entries, current) => {
       if (current !== textObserver) return;
-      for (const entry of entries) {
-        if (!entry.isIntersecting || !entry.intersectionRect.height) continue;
+      // In one viewport entry, mount elements in visual order and stagger
+      // their start times. Separate observer callbacks still keep captions
+      // tied to when their own text enters the screen.
+      const arriving = entries.filter(entry => entry.isIntersecting && entry.intersectionRect.height)
+        .sort((a,b) => a.boundingClientRect.top-b.boundingClientRect.top ||
+          (a.target.compareDocumentPosition(b.target)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1));
+      let order = 0;
+      const cardOrder = new Map();
+      for (const entry of arriving) {
         const el = entry.target;
         current.unobserve(el);
         pendingText.delete(el);
-        if (el.hasAttribute('data-text-pending')) revealTitle(el);
+        if (!el.hasAttribute('data-text-pending')) continue;
+        const card = el.closest('.project');
+        const visual = card?.querySelector('.project-visual');
+        const image = visual?.querySelector('img');
+        // If a cover has only just started, let it lead the caption slightly.
+        const leadingCover = visual?.hasAttribute('data-wipe-pending') || (image && motions.has(image));
+        let delay;
+        if (card) {
+          if (!cardOrder.has(card)) cardOrder.set(card,cardOrder.size);
+          // Keep the hierarchy within each card distinct even if a large
+          // viewport intersects two or more entire cards in one callback.
+          const local = el.matches('h3') ? 0
+            : el.matches('.number') ? 45
+            : el.matches('.project-text > p') ? 100
+            : el.matches('.tech') ? 160
+            : 220;
+          delay = Math.min(cardOrder.get(card),2)*80 + local + (leadingCover ? 95 : 0);
+        } else {
+          delay = Math.min(order++,5)*65;
+        }
+        revealTitle(el,delay);
       }
       if (!pendingText.size) window.removeEventListener('resize', resizeTextObserver);
     }, {rootMargin:'0px 0px -'+inset+'px 0px',threshold:.01});
@@ -206,22 +242,26 @@
         photoObserver.observe(visual);
       }
     }
-    for (const el of document.querySelectorAll('.project-text, .section-top h2, .section-top p, .about-copy p, .stack h3, .stack-row, .contact h2, .contact>p')) observeText(el);
+    for (const el of document.querySelectorAll(captionTargets + ', .section-top h2, .section-top p, .about-copy p, .stack h3, .stack-row, .contact h2, .contact>p, .catalog-bar')) observeText(el);
     if (pendingText.size) window.addEventListener('resize', resizeTextObserver, {passive:true});
 
     // First screen reveals after the preloader's shutter finishes. Unlike
     // scroll reveals, it runs once on mount and never follows scroll progress.
-    const heroTargets = [...document.querySelectorAll('.hero-copy>*')];
+    const heroTargets = [
+      ['.hero-kicker',0], ['.hero h1',95], ['.hero-role',220],
+      ['.hero-description',310], ['.hero-cta',400],
+      ['.showcase-top',140], ['.showcase-caption',270], ['.hero-bottom',430]
+    ].map(([selector,delay])=>[document.querySelector(selector),delay]).filter(([target])=>target);
     const heroVisual = document.querySelector('.preview-screen');
     const nearTop = scrollY < 48;
     if (nearTop) {
-      heroTargets.forEach(preparePending);
+      heroTargets.forEach(([target])=>preparePending(target));
       heroVisual?.setAttribute('data-wipe-pending','');
       const enter = () => {
         if (switched) return;
         switched = true;
-        heroTargets.forEach((t,i) => revealTitle(t, Math.min(i,4)*90));
-        if (heroVisual) void revealCover(heroVisual,90);
+        heroTargets.forEach(([target,delay]) => revealTitle(target,delay));
+        if (heroVisual) void revealCover(heroVisual,125);
       };
       if (root.classList.contains('intro')) {
         const observer = new MutationObserver(() => {
@@ -235,7 +275,7 @@
 
     function settleCard(card) {
       const visual = card.querySelector('.project-visual');
-      const text = card.querySelector('.project-text');
+      const textTargets = card.querySelectorAll(captionTargets);
       if (visual && inView(visual)) {
         photoObserver.unobserve(visual);
         pendingImages.delete(visual);
@@ -244,7 +284,8 @@
         motions.get(image)?.cancel();
         motions.delete(image);
       }
-      if (text && inView(text)) {
+      for (const text of textTargets) {
+        if (!inView(text)) continue;
         textObserver.unobserve(text);
         pendingText.delete(text);
         stopMotion(text);

@@ -178,8 +178,10 @@ html.dialog-open{overflow:hidden}
 @media(prefers-reduced-motion:no-preference){
  .motion-boot .project:not([data-motion-settled]) .project-visual img,
  [data-wipe-pending] img{clip-path:inset(0 0 100% 0)}
+ [data-wipe-pending] .card-action{opacity:0}
  .motion-boot .project:not([data-motion-settled]) .project-text,
  .motion-boot .reveal,.motion-boot .hero-copy>*,
+ .motion-boot .showcase-top,.motion-boot .showcase-caption,.motion-boot .hero-bottom,
  [data-text-pending]{opacity:0}
 }
 .zs-text-rise-mask,.zs-text-rise-part{display:inline-block;max-width:100%}
