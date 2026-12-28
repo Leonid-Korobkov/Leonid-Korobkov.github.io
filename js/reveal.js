@@ -5,6 +5,7 @@
   const desktopText = matchMedia('(hover: hover) and (pointer: fine)');
   const desktopSafari = navigator.vendor === 'Apple Computer, Inc.' && /Safari\//.test(navigator.userAgent);
   const prepared = new WeakSet();
+  const coverMotions = new WeakMap();
   const captionTargets = '.card-top h3, .card-top .number, .project-text > p, .project-text > .tech, .project-text > .project-links';
   // Only actual headings use the word mask; metadata and body text use one
   // inexpensive layer for the entire block.
@@ -132,7 +133,7 @@
     const pendingText = new Set();
     const pendingImages = new Set();
     let textObserver, photoObserver;
-    let inset = Math.round(innerHeight * .1);
+    let inset = Math.round(innerHeight * .1), resizeTimer;
     let switched = false;
     const inView = el => {
       const b = el.getBoundingClientRect();
@@ -152,7 +153,10 @@
           {clipPath:'inset(0 0 100% 0)',easing:'cubic-bezier(.36,.03,.24,1)'},
           {clipPath:'inset(0 0 0% 0)'}
         ],{duration:900,delay,fill:'backwards'});
+        visual.setAttribute('data-wipe-running','');
+        coverMotions.set(visual,effect);
         track(img,effect);
+        effect.finished.catch(()=>{}).then(()=>{if(coverMotions.get(visual)===effect){coverMotions.delete(visual);visual.removeAttribute('data-wipe-running')}});
       } catch {
         // Leave the image available when decoding fails.
       } finally {
@@ -217,14 +221,16 @@
     }
     function observeText(target) {
       const b = target.getBoundingClientRect();
-      if (b.height && b.bottom <= 0) return;
-      if (!b.height || b.top >= innerHeight || booting) {
+      if (!b.height || b.bottom <= 0 || b.top >= innerHeight || booting) {
         preparePending(target);
         pendingText.add(target);
         textObserver.observe(target);
       }
     }
     function resizeTextObserver() {
+      clearTimeout(resizeTimer);resizeTimer=setTimeout(rebindTextObserver,140);
+    }
+    function rebindTextObserver() {
       const next = Math.round(innerHeight * .1);
       if (next === inset || !pendingText.size) return;
       inset = next;
@@ -235,8 +241,7 @@
 
     for (const visual of document.querySelectorAll('.project-visual')) {
       const b = visual.getBoundingClientRect();
-      if (b.height && b.bottom <= 0) continue;
-      if (!b.height || b.top >= innerHeight || booting) {
+      if (!b.height || b.bottom <= 0 || b.top >= innerHeight || booting) {
         visual.setAttribute('data-wipe-pending','');
         pendingImages.add(visual);
         photoObserver.observe(visual);
@@ -253,7 +258,7 @@
       ['.showcase-top',140], ['.showcase-caption',270], ['.hero-bottom',430]
     ].map(([selector,delay])=>[document.querySelector(selector),delay]).filter(([target])=>target);
     const heroVisual = document.querySelector('.preview-screen');
-    const nearTop = scrollY < 48;
+    const nearTop = scrollY < 48 && !root.classList.contains('micro-intro');
     if (nearTop) {
       heroTargets.forEach(([target])=>preparePending(target));
       heroVisual?.setAttribute('data-wipe-pending','');
@@ -268,7 +273,7 @@
           if (!root.classList.contains('intro')) { observer.disconnect(); enter(); }
         });
         observer.observe(root,{attributes:true,attributeFilter:['class']});
-        setTimeout(() => {observer.disconnect();enter()},2300);
+        setTimeout(() => {observer.disconnect();enter()},6500);
       } else requestAnimationFrame(enter);
     }
     root.classList.remove('motion-boot');
@@ -280,6 +285,7 @@
         photoObserver.unobserve(visual);
         pendingImages.delete(visual);
         visual.removeAttribute('data-wipe-pending');
+        visual.removeAttribute('data-wipe-running');
         const image = visual.querySelector('img');
         motions.get(image)?.cancel();
         motions.delete(image);
@@ -294,11 +300,11 @@
     function finish() {
       photoObserver.disconnect();
       textObserver.disconnect();
-      window.removeEventListener('resize',resizeTextObserver);
+      clearTimeout(resizeTimer);window.removeEventListener('resize',resizeTextObserver);
       for (const target of safariFades.keys()) stopSafariFade(target);
       for (const animation of motions.values()) animation.cancel();
       motions.clear();
-      document.querySelectorAll('[data-wipe-pending]').forEach(t=>t.removeAttribute('data-wipe-pending'));
+      document.querySelectorAll('[data-wipe-pending],[data-wipe-running]').forEach(t=>{t.removeAttribute('data-wipe-pending');t.removeAttribute('data-wipe-running')});
       document.querySelectorAll('[data-text-pending],[data-zs-text-rise]').forEach(stopMotion);
       pendingText.clear();
       pendingImages.clear();

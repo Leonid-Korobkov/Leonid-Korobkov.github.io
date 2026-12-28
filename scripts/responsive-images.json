@@ -1,0 +1,322 @@
+{
+  "img/portfolio/min/skynora-site.png": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/skynora-site-640.webp"
+    },
+    {
+      "width": 1280,
+      "src": "img/portfolio/responsive/skynora-site-1280.webp"
+    }
+  ],
+  "img/portfolio/min/skynora-bot.png": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/skynora-bot-640.webp"
+    },
+    {
+      "width": 1280,
+      "src": "img/portfolio/responsive/skynora-bot-1280.webp"
+    }
+  ],
+  "img/portfolio/min/zling.jpeg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/zling-640.webp"
+    },
+    {
+      "width": 1280,
+      "src": "img/portfolio/responsive/zling-1280.webp"
+    }
+  ],
+  "img/portfolio/min/krb-notes.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/krb-notes-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/krb-notes-1000.webp"
+    }
+  ],
+  "img/portfolio/min/math-project.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/math-project-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/math-project-1000.webp"
+    }
+  ],
+  "img/portfolio/min/react-food-delivery.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/react-food-delivery-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/react-food-delivery-1000.webp"
+    }
+  ],
+  "img/portfolio/min/noex.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/noex-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/noex-1000.webp"
+    }
+  ],
+  "img/portfolio/min/bandy47.png": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/bandy47-640.webp"
+    },
+    {
+      "width": 1280,
+      "src": "img/portfolio/responsive/bandy47-1280.webp"
+    }
+  ],
+  "img/portfolio/min/art-efimov.png": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/art-efimov-640.webp"
+    },
+    {
+      "width": 1280,
+      "src": "img/portfolio/responsive/art-efimov-1280.webp"
+    }
+  ],
+  "img/portfolio/min/realtime-chat.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/realtime-chat-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/realtime-chat-1000.webp"
+    }
+  ],
+  "img/portfolio/min/react-chess.png": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/react-chess-640.webp"
+    },
+    {
+      "width": 1280,
+      "src": "img/portfolio/responsive/react-chess-1280.webp"
+    }
+  ],
+  "img/portfolio/min/excel.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/excel-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/excel-1000.webp"
+    }
+  ],
+  "img/portfolio/min/quiz-history.png": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/quiz-history-640.webp"
+    },
+    {
+      "width": 1280,
+      "src": "img/portfolio/responsive/quiz-history-1280.webp"
+    }
+  ],
+  "img/portfolio/min/simple-notes.png": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/simple-notes-640.webp"
+    },
+    {
+      "width": 1280,
+      "src": "img/portfolio/responsive/simple-notes-1280.webp"
+    }
+  ],
+  "img/portfolio/min/timer-meditation.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/timer-meditation-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/timer-meditation-1000.webp"
+    }
+  ],
+  "img/portfolio/min/goldfish.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/goldfish-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/goldfish-1000.webp"
+    }
+  ],
+  "img/portfolio/min/furniture-shop.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/furniture-shop-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/furniture-shop-1000.webp"
+    }
+  ],
+  "img/portfolio/min/site-builder.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/site-builder-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/site-builder-1000.webp"
+    }
+  ],
+  "img/portfolio/min/question.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/question-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/question-1000.webp"
+    }
+  ],
+  "img/portfolio/min/plugin-upload.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/plugin-upload-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/plugin-upload-1000.webp"
+    }
+  ],
+  "img/portfolio/min/bounce-balls.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/bounce-balls-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/bounce-balls-1000.webp"
+    }
+  ],
+  "img/portfolio/min/random-color.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/random-color-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/random-color-1000.webp"
+    }
+  ],
+  "img/portfolio/min/snake.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/snake-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/snake-1000.webp"
+    }
+  ],
+  "img/portfolio/min/hangman.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/hangman-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/hangman-1000.webp"
+    }
+  ],
+  "img/portfolio/min/aim-game.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/aim-game-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/aim-game-1000.webp"
+    }
+  ],
+  "img/portfolio/min/drag-drop.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/drag-drop-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/drag-drop-1000.webp"
+    }
+  ],
+  "img/portfolio/min/board.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/board-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/board-1000.webp"
+    }
+  ],
+  "img/portfolio/min/slider.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/slider-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/slider-1000.webp"
+    }
+  ],
+  "img/portfolio/min/cards.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/cards-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/cards-1000.webp"
+    }
+  ],
+  "img/portfolio/min/productivity.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/productivity-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/productivity-1000.webp"
+    }
+  ],
+  "img/portfolio/min/mitravel.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/mitravel-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/mitravel-1000.webp"
+    }
+  ],
+  "img/portfolio/min/activebox.jpg": [
+    {
+      "width": 640,
+      "src": "img/portfolio/responsive/activebox-640.webp"
+    },
+    {
+      "width": 1000,
+      "src": "img/portfolio/responsive/activebox-1000.webp"
+    }
+  ]
+}
